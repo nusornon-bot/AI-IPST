@@ -51,6 +51,7 @@ const KEYS = {
   STUDENTS: 'ipst_ai_students_v1',
   PACING_PLAN: 'ipst_ai_pacing_plan_v1',
   PDF_EXTERNAL_URL: 'ipst_ai_pdf_external_url_v1',
+  TEACHING_STREAK_LOGS: 'ipst_ai_teaching_streak_logs_v1',
 } as const;
 
 export type CompetencyLevel = '' | 'excellent' | 'good' | 'pass';
@@ -245,6 +246,31 @@ export function escapeCsvCell(value: string | number | boolean | undefined): str
   return `"${formulaSafe.replace(/"/g, '""')}"`;
 }
 
+export function loadTeachingActivityDates(): string[] {
+  const saved = safeRead<string[]>(KEYS.TEACHING_STREAK_LOGS, []);
+  if (!Array.isArray(saved)) return [];
+  return Array.from(
+    new Set(saved.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))
+  ).sort();
+}
+
+export function saveTeachingActivityDates(dates: string[]): string[] {
+  const cleaned = Array.from(
+    new Set(dates.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))
+  ).sort();
+  safeWrite(KEYS.TEACHING_STREAK_LOGS, cleaned);
+  return cleaned;
+}
+
+export function recordTeachingActivityDate(dateKey: string): string[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return loadTeachingActivityDates();
+  }
+  const existing = loadTeachingActivityDates();
+  if (existing.includes(dateKey)) return existing;
+  return saveTeachingActivityDates([...existing, dateKey]);
+}
+
 export interface TeacherBackupPayload {
   schemaVersion: 1;
   exportedAt: string;
@@ -258,6 +284,7 @@ export interface TeacherBackupPayload {
     students: StudentRecord[];
     pacingPlan: PacingPlanItem[] | null;
     externalPdfUrl: string;
+    teachingActivityDates?: string[];
   };
 }
 
@@ -275,6 +302,7 @@ export function buildTeacherBackupPayload(): TeacherBackupPayload {
       students: loadStudents(),
       pacingPlan: safeRead<PacingPlanItem[] | null>(KEYS.PACING_PLAN, null),
       externalPdfUrl: loadExternalPdfUrl(),
+      teachingActivityDates: loadTeachingActivityDates(),
     },
   };
 }
@@ -315,6 +343,9 @@ export function restoreTeacherBackupPayload(
     }
     if (typeof d.externalPdfUrl === 'string') {
       saveExternalPdfUrl(d.externalPdfUrl);
+    }
+    if (Array.isArray(d.teachingActivityDates)) {
+      saveTeachingActivityDates(d.teachingActivityDates);
     }
 
     return { ok: true, message: 'นำเข้าและกู้คืนข้อมูลครูสำเร็จครบถ้วนแล้ว' };

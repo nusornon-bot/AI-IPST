@@ -14,6 +14,7 @@ import {
   ExternalLink,
   FileText,
   ClipboardList,
+  Award,
 } from 'lucide-react';
 import { ACTIVITIES } from '../data/curriculumData';
 import { DETAILED_WORKSHEETS } from '../data/worksheetsData';
@@ -34,14 +35,20 @@ import {
   buildTeacherBackupPayload,
   restoreTeacherBackupPayload,
   ActivityProgressRecord,
+  TeachingStatus,
 } from '../utils/storage';
+import { TeacherBadgesSection } from './TeacherBadgesSection';
 
-type HubSubTab = 'gradebook' | 'pacing' | 'backup';
+type HubSubTab = 'gradebook' | 'pacing' | 'badges' | 'backup';
 
 interface ClassroomHubViewProps {
   progressMap: Record<number, ActivityProgressRecord>;
+  teachingActivityDates: string[];
   onDataRestored: () => void;
   onOpenPdf: (page?: number) => void;
+  onUpdateStatus?: (activityId: number, status: TeachingStatus) => void;
+  onGoToPlanner?: (activityId: number, viewMode?: 'plan' | 'knowledge') => void;
+  onToggleStreakDate?: (dateKey: string) => void;
 }
 
 const COMPETENCY_OPTIONS: { value: CompetencyLevel; label: string }[] = [
@@ -53,10 +60,19 @@ const COMPETENCY_OPTIONS: { value: CompetencyLevel; label: string }[] = [
 
 export function ClassroomHubView({
   progressMap,
+  teachingActivityDates,
   onDataRestored,
   onOpenPdf,
+  onUpdateStatus,
+  onGoToPlanner,
+  onToggleStreakDate,
 }: ClassroomHubViewProps) {
   const [subTab, setSubTab] = useState<HubSubTab>('gradebook');
+
+  const earnedBadgeCount = useMemo(
+    () => ACTIVITIES.filter((a) => progressMap[a.id]?.status === 'completed').length,
+    [progressMap]
+  );
 
   // Gradebook state
   const [students, setStudents] = useState<StudentRecord[]>(() => loadStudents());
@@ -424,6 +440,17 @@ export function ClassroomHubView({
             >
               <CalendarDays className="w-4 h-4" />
               <span>กำหนดการสอน 40 ชม.</span>
+            </button>
+            <button
+              onClick={() => setSubTab('badges')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 tabular-nums ${
+                subTab === 'badges'
+                  ? 'bg-white text-indigo-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Award className="w-4 h-4" />
+              <span>เหรียญรางวัลครู ({earnedBadgeCount}/15)</span>
             </button>
             <button
               onClick={() => setSubTab('backup')}
@@ -923,7 +950,19 @@ export function ClassroomHubView({
         </div>
       )}
 
-      {/* SUBTAB 3: BACKUP/RESTORE & EXTERNAL PDF URL */}
+      {/* SUBTAB 3: TEACHER MILESTONE BADGES */}
+      {subTab === 'badges' && (
+        <TeacherBadgesSection
+          progressMap={progressMap}
+          plannerSettings={plannerSettings}
+          teachingActivityDates={teachingActivityDates}
+          onUpdateStatus={onUpdateStatus}
+          onGoToPlanner={onGoToPlanner}
+          onToggleStreakDate={onToggleStreakDate}
+        />
+      )}
+
+      {/* SUBTAB 4: BACKUP/RESTORE & EXTERNAL PDF URL */}
       {subTab === 'backup' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Backup & Restore Card */}

@@ -17,7 +17,11 @@ import {
   TeachingStatus,
   loadProgressMap,
   saveProgressMap,
+  loadTeachingActivityDates,
+  saveTeachingActivityDates,
+  recordTeachingActivityDate,
 } from './utils/storage';
+import { toLocalDateKey } from './utils/streak';
 import { ExternalLink } from 'lucide-react';
 
 export default function App() {
@@ -32,6 +36,9 @@ export default function App() {
   const [storageSyncVersion, setStorageSyncVersion] = useState<number>(0);
   const [progressMap, setProgressMap] = useState<Record<number, ActivityProgressRecord>>(() =>
     loadProgressMap()
+  );
+  const [teachingActivityDates, setTeachingActivityDates] = useState<string[]>(() =>
+    loadTeachingActivityDates()
   );
 
   const handleOpenPdf = (page: number = 1) => {
@@ -64,36 +71,74 @@ export default function App() {
 
   const handleDataRestored = () => {
     setProgressMap(loadProgressMap());
+    setTeachingActivityDates(loadTeachingActivityDates());
     setStorageSyncVersion((v) => v + 1);
   };
 
+  const logTodayStreak = () => {
+    const updated = recordTeachingActivityDate(toLocalDateKey(new Date()));
+    setTeachingActivityDates(updated);
+  };
+
+  const handleToggleStreakDate = (dateKey: string) => {
+    setTeachingActivityDates((prev) => {
+      const next = prev.includes(dateKey)
+        ? prev.filter((d) => d !== dateKey)
+        : [...prev, dateKey];
+      return saveTeachingActivityDates(next);
+    });
+  };
+
   const handleUpdateStatus = (activityId: number, status: TeachingStatus) => {
+    const todayKey = toLocalDateKey(new Date());
     setProgressMap((prev) => {
       const next = {
         ...prev,
         [activityId]: {
           ...prev[activityId],
           status,
+          taughtDate:
+            status === 'completed' || status === 'in_progress'
+              ? prev[activityId]?.taughtDate || todayKey
+              : prev[activityId]?.taughtDate,
         },
       };
       saveProgressMap(next);
       return next;
     });
+    if (status === 'in_progress' || status === 'completed') {
+      logTodayStreak();
+    }
   };
 
   const handleUpdateProgress = (activityId: number, patch: Partial<ActivityProgressRecord>) => {
+    const todayKey = toLocalDateKey(new Date());
     setProgressMap((prev) => {
       const existing = prev[activityId] || { status: 'not_started' as TeachingStatus };
+      const mergedStatus = patch.status ?? existing.status;
       const next = {
         ...prev,
         [activityId]: {
           ...existing,
           ...patch,
+          taughtDate:
+            mergedStatus === 'completed' || mergedStatus === 'in_progress'
+              ? patch.taughtDate || existing.taughtDate || todayKey
+              : patch.taughtDate ?? existing.taughtDate,
         },
       };
       saveProgressMap(next);
       return next;
     });
+    const hasMeaningfulProgress =
+      patch.status === 'in_progress' ||
+      patch.status === 'completed' ||
+      Boolean(patch.postNoteSuccess?.trim()) ||
+      Boolean(patch.postNoteIssue?.trim()) ||
+      Boolean(patch.postNoteSuggestion?.trim());
+    if (hasMeaningfulProgress) {
+      logTodayStreak();
+    }
   };
 
   return (
@@ -143,8 +188,12 @@ export default function App() {
           <ClassroomHubView
             key={`hub-${storageSyncVersion}`}
             progressMap={progressMap}
+            teachingActivityDates={teachingActivityDates}
             onDataRestored={handleDataRestored}
             onOpenPdf={handleOpenPdf}
+            onUpdateStatus={handleUpdateStatus}
+            onGoToPlanner={handleGoToPlanner}
+            onToggleStreakDate={handleToggleStreakDate}
           />
         )}
       </main>
