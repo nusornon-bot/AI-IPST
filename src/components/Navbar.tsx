@@ -10,6 +10,7 @@ import {
   ExternalLink,
   BookA,
   ClipboardList,
+  Palette,
 } from 'lucide-react';
 import { BOOK_METADATA } from '../data/curriculumData';
 
@@ -27,9 +28,15 @@ interface NavbarProps {
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
   onOpenPdf: (page?: number) => void;
+  onOpenThemePicker: () => void;
 }
 
-export function Navbar({ activeTab, onTabChange, onOpenPdf }: NavbarProps) {
+export function Navbar({
+  activeTab,
+  onTabChange,
+  onOpenPdf,
+  onOpenThemePicker,
+}: NavbarProps) {
   const navItems: { id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'curriculum', label: '15 บทเรียน', icon: BookOpen },
     { id: 'worksheets', label: 'ใบกิจกรรม (18)', icon: FileText },
@@ -98,15 +105,29 @@ export function Navbar({ activeTab, onTabChange, onOpenPdf }: NavbarProps) {
           })}
         </nav>
 
-        {/* Primary Action */}
-        <button
-          onClick={() => onOpenPdf(1)}
-          className="px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
-        >
-          <FileText className="w-4 h-4 text-indigo-600" />
-          <span className="hidden sm:inline">เปิด PDF (236 หน้า)</span>
-          <span className="sm:hidden">PDF</span>
-        </button>
+        {/* Primary Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenThemePicker}
+            title="ปรับเปลี่ยนโทนสีแอปพลิเคชัน"
+            aria-label="เลือกโทนสีแอปพลิเคชัน"
+            className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+          >
+            <Palette className="w-4 h-4 text-indigo-600" />
+            <span className="hidden sm:inline">ธีมสี</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenPdf(1)}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+          >
+            <FileText className="w-4 h-4 text-indigo-600" />
+            <span className="hidden sm:inline">เปิด PDF (236 หน้า)</span>
+            <span className="sm:hidden">PDF</span>
+          </button>
+        </div>
       </div>
     </header>
   );

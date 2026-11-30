@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useLayoutEffect } from 'react';
 import { Navbar, ActiveTab } from './components/Navbar';
 import { ActivityList } from './components/ActivityList';
 import { ActivityDetailModal } from './components/ActivityDetailModal';
@@ -11,7 +11,9 @@ import { LessonPlannerView } from './components/LessonPlannerView';
 import { ClassroomHubView } from './components/ClassroomHubView';
 import { ClassroomPresentationModal } from './components/ClassroomPresentationModal';
 import { PdfViewerModal } from './components/PdfViewerModal';
+import { ThemePickerModal } from './components/ThemePickerModal';
 import { Activity, BOOK_METADATA } from './data/curriculumData';
+import { ThemeId, applyAppTheme } from './data/themesData';
 import {
   ActivityProgressRecord,
   TeachingStatus,
@@ -20,9 +22,14 @@ import {
   loadTeachingActivityDates,
   saveTeachingActivityDates,
   recordTeachingActivityDate,
+  loadAppThemeId,
+  saveAppThemeId,
 } from './utils/storage';
 import { toLocalDateKey } from './utils/streak';
 import { ExternalLink } from 'lucide-react';
+
+// Apply persisted color theme immediately to avoid flash of default palette
+applyAppTheme(loadAppThemeId());
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('curriculum');
@@ -30,6 +37,8 @@ export default function App() {
   const [presentationActivity, setPresentationActivity] = useState<Activity | null>(null);
   const [pdfModalOpen, setPdfModalOpen] = useState<boolean>(false);
   const [pdfPage, setPdfPage] = useState<number>(1);
+  const [themeModalOpen, setThemeModalOpen] = useState<boolean>(false);
+  const [activeThemeId, setActiveThemeId] = useState<ThemeId>(() => loadAppThemeId());
   const [plannerActivityId, setPlannerActivityId] = useState<number>(1);
   const [plannerViewMode, setPlannerViewMode] = useState<'plan' | 'knowledge'>('plan');
   const [targetWorksheetId, setTargetWorksheetId] = useState<string>('1.1');
@@ -40,6 +49,16 @@ export default function App() {
   const [teachingActivityDates, setTeachingActivityDates] = useState<string[]>(() =>
     loadTeachingActivityDates()
   );
+
+  useLayoutEffect(() => {
+    applyAppTheme(activeThemeId);
+  }, [activeThemeId]);
+
+  const handleSelectTheme = (themeId: ThemeId) => {
+    const validId = saveAppThemeId(themeId);
+    setActiveThemeId(validId);
+    applyAppTheme(validId);
+  };
 
   const handleOpenPdf = (page: number = 1) => {
     setPdfPage(page);
@@ -72,6 +91,9 @@ export default function App() {
   const handleDataRestored = () => {
     setProgressMap(loadProgressMap());
     setTeachingActivityDates(loadTeachingActivityDates());
+    const restoredTheme = loadAppThemeId();
+    setActiveThemeId(restoredTheme);
+    applyAppTheme(restoredTheme);
     setStorageSyncVersion((v) => v + 1);
   };
 
@@ -143,7 +165,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100/70 print:bg-white print:p-0 flex flex-col font-['Prompt',sans-serif]">
-      <Navbar activeTab={activeTab} onTabChange={setActiveTab} onOpenPdf={handleOpenPdf} />
+      <Navbar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onOpenPdf={handleOpenPdf}
+        onOpenThemePicker={() => setThemeModalOpen(true)}
+      />
 
       <main className="max-w-7xl mx-auto px-4 py-8 print:p-0 print:m-0 print:max-w-none flex-1 w-full">
         {activeTab === 'curriculum' && (
@@ -189,8 +216,10 @@ export default function App() {
             key={`hub-${storageSyncVersion}`}
             progressMap={progressMap}
             teachingActivityDates={teachingActivityDates}
+            activeThemeId={activeThemeId}
             onDataRestored={handleDataRestored}
             onOpenPdf={handleOpenPdf}
+            onOpenThemePicker={() => setThemeModalOpen(true)}
             onUpdateStatus={handleUpdateStatus}
             onGoToPlanner={handleGoToPlanner}
             onToggleStreakDate={handleToggleStreakDate}
@@ -224,6 +253,13 @@ export default function App() {
           onClose={() => setPdfModalOpen(false)}
         />
       )}
+
+      <ThemePickerModal
+        isOpen={themeModalOpen}
+        activeThemeId={activeThemeId}
+        onSelectTheme={handleSelectTheme}
+        onClose={() => setThemeModalOpen(false)}
+      />
 
       <footer className="print:hidden bg-white border-t border-slate-200 mt-16 py-8 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">

@@ -1,3 +1,5 @@
+import { DEFAULT_THEME_ID, ThemeId, getAppThemeById } from '../data/themesData';
+
 export type TeachingStatus = 'not_started' | 'in_progress' | 'completed';
 
 export interface ActivityProgressRecord {
@@ -52,6 +54,7 @@ const KEYS = {
   PACING_PLAN: 'ipst_ai_pacing_plan_v1',
   PDF_EXTERNAL_URL: 'ipst_ai_pdf_external_url_v1',
   TEACHING_STREAK_LOGS: 'ipst_ai_teaching_streak_logs_v1',
+  APP_THEME: 'ipst_ai_app_theme_v1',
 } as const;
 
 export type CompetencyLevel = '' | 'excellent' | 'good' | 'pass';
@@ -271,6 +274,17 @@ export function recordTeachingActivityDate(dateKey: string): string[] {
   return saveTeachingActivityDates([...existing, dateKey]);
 }
 
+export function loadAppThemeId(): ThemeId {
+  const saved = safeRead<string>(KEYS.APP_THEME, DEFAULT_THEME_ID);
+  return getAppThemeById(saved).id;
+}
+
+export function saveAppThemeId(themeId: ThemeId): ThemeId {
+  const valid = getAppThemeById(themeId).id;
+  safeWrite(KEYS.APP_THEME, valid);
+  return valid;
+}
+
 export interface TeacherBackupPayload {
   schemaVersion: 1;
   exportedAt: string;
@@ -285,6 +299,7 @@ export interface TeacherBackupPayload {
     pacingPlan: PacingPlanItem[] | null;
     externalPdfUrl: string;
     teachingActivityDates?: string[];
+    themeId?: ThemeId;
   };
 }
 
@@ -303,6 +318,7 @@ export function buildTeacherBackupPayload(): TeacherBackupPayload {
       pacingPlan: safeRead<PacingPlanItem[] | null>(KEYS.PACING_PLAN, null),
       externalPdfUrl: loadExternalPdfUrl(),
       teachingActivityDates: loadTeachingActivityDates(),
+      themeId: loadAppThemeId(),
     },
   };
 }
@@ -346,6 +362,9 @@ export function restoreTeacherBackupPayload(
     }
     if (Array.isArray(d.teachingActivityDates)) {
       saveTeachingActivityDates(d.teachingActivityDates);
+    }
+    if (typeof d.themeId === 'string') {
+      saveAppThemeId(d.themeId as ThemeId);
     }
 
     return { ok: true, message: 'นำเข้าและกู้คืนข้อมูลครูสำเร็จครบถ้วนแล้ว' };

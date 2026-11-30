@@ -15,9 +15,11 @@ import {
   FileText,
   ClipboardList,
   Award,
+  Palette,
 } from 'lucide-react';
 import { ACTIVITIES } from '../data/curriculumData';
 import { DETAILED_WORKSHEETS } from '../data/worksheetsData';
+import { DEFAULT_THEME_ID, ThemeId, getAppThemeById } from '../data/themesData';
 import {
   StudentRecord,
   CompetencyLevel,
@@ -44,8 +46,10 @@ type HubSubTab = 'gradebook' | 'pacing' | 'badges' | 'backup';
 interface ClassroomHubViewProps {
   progressMap: Record<number, ActivityProgressRecord>;
   teachingActivityDates: string[];
+  activeThemeId?: ThemeId;
   onDataRestored: () => void;
   onOpenPdf: (page?: number) => void;
+  onOpenThemePicker?: () => void;
   onUpdateStatus?: (activityId: number, status: TeachingStatus) => void;
   onGoToPlanner?: (activityId: number, viewMode?: 'plan' | 'knowledge') => void;
   onToggleStreakDate?: (dateKey: string) => void;
@@ -61,8 +65,10 @@ const COMPETENCY_OPTIONS: { value: CompetencyLevel; label: string }[] = [
 export function ClassroomHubView({
   progressMap,
   teachingActivityDates,
+  activeThemeId = DEFAULT_THEME_ID,
   onDataRestored,
   onOpenPdf,
+  onOpenThemePicker,
   onUpdateStatus,
   onGoToPlanner,
   onToggleStreakDate,
@@ -1077,6 +1083,45 @@ export function ClassroomHubView({
               </div>
             </form>
           </div>
+
+          {/* Color Palette Appearance Card */}
+          {onOpenThemePicker && (() => {
+            const activeTheme = getAppThemeById(activeThemeId);
+            return (
+              <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-indigo-700">
+                    การตั้งค่าหน้าตาแอปพลิเคชัน
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    ธีมสีปัจจุบัน: {activeTheme.name} ({activeTheme.englishName})
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600">{activeTheme.description}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded-xl">
+                    {activeTheme.swatches.map((hex, i) => (
+                      <span
+                        key={i}
+                        className="w-6 h-6 rounded-lg border border-black/10"
+                        style={{ backgroundColor: hex }}
+                        aria-hidden="true"
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenThemePicker}
+                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition whitespace-nowrap"
+                  >
+                    <Palette className="w-4 h-4" />
+                    <span>เปลี่ยนโทนสีแอป</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>
