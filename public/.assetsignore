@@ -1,0 +1,4 @@
+# Cloudflare Workers Static Assets enforces a 25 MiB per-file limit.
+# Exclude the 73 MB reference PDF from Workers asset uploads.
+# To serve the PDF on Workers, upload it to Cloudflare R2 and set PDF_PUBLIC_URL.
+assets/aistudio/*.pdf

@@ -1,0 +1,211 @@
+import React, { useState } from 'react';
+import { Navbar, ActiveTab } from './components/Navbar';
+import { ActivityList } from './components/ActivityList';
+import { ActivityDetailModal } from './components/ActivityDetailModal';
+import { WorksheetsView } from './components/WorksheetsView';
+import { AILabsView } from './components/AILabsView';
+import { AnswerKeysView } from './components/AnswerKeysView';
+import { GlossaryView } from './components/GlossaryView';
+import { QuizView } from './components/QuizView';
+import { LessonPlannerView } from './components/LessonPlannerView';
+import { ClassroomHubView } from './components/ClassroomHubView';
+import { ClassroomPresentationModal } from './components/ClassroomPresentationModal';
+import { PdfViewerModal } from './components/PdfViewerModal';
+import { Activity, BOOK_METADATA } from './data/curriculumData';
+import {
+  ActivityProgressRecord,
+  TeachingStatus,
+  loadProgressMap,
+  saveProgressMap,
+} from './utils/storage';
+import { ExternalLink } from 'lucide-react';
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('curriculum');
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [presentationActivity, setPresentationActivity] = useState<Activity | null>(null);
+  const [pdfModalOpen, setPdfModalOpen] = useState<boolean>(false);
+  const [pdfPage, setPdfPage] = useState<number>(1);
+  const [plannerActivityId, setPlannerActivityId] = useState<number>(1);
+  const [plannerViewMode, setPlannerViewMode] = useState<'plan' | 'knowledge'>('plan');
+  const [targetWorksheetId, setTargetWorksheetId] = useState<string>('1.1');
+  const [storageSyncVersion, setStorageSyncVersion] = useState<number>(0);
+  const [progressMap, setProgressMap] = useState<Record<number, ActivityProgressRecord>>(() =>
+    loadProgressMap()
+  );
+
+  const handleOpenPdf = (page: number = 1) => {
+    setPdfPage(page);
+    setPdfModalOpen(true);
+  };
+
+  const handleGoToPlanner = (
+    activityId: number,
+    viewMode: 'plan' | 'knowledge' = 'plan'
+  ) => {
+    setPlannerActivityId(activityId);
+    setPlannerViewMode(viewMode);
+    setSelectedActivity(null);
+    setActiveTab('planner');
+  };
+
+  const handleGoToWorksheets = (worksheetId?: string) => {
+    if (worksheetId) {
+      setTargetWorksheetId(worksheetId);
+    }
+    setSelectedActivity(null);
+    setActiveTab('worksheets');
+  };
+
+  const handleStartPresentation = (activity: Activity) => {
+    setSelectedActivity(null);
+    setPresentationActivity(activity);
+  };
+
+  const handleDataRestored = () => {
+    setProgressMap(loadProgressMap());
+    setStorageSyncVersion((v) => v + 1);
+  };
+
+  const handleUpdateStatus = (activityId: number, status: TeachingStatus) => {
+    setProgressMap((prev) => {
+      const next = {
+        ...prev,
+        [activityId]: {
+          ...prev[activityId],
+          status,
+        },
+      };
+      saveProgressMap(next);
+      return next;
+    });
+  };
+
+  const handleUpdateProgress = (activityId: number, patch: Partial<ActivityProgressRecord>) => {
+    setProgressMap((prev) => {
+      const existing = prev[activityId] || { status: 'not_started' as TeachingStatus };
+      const next = {
+        ...prev,
+        [activityId]: {
+          ...existing,
+          ...patch,
+        },
+      };
+      saveProgressMap(next);
+      return next;
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100/70 print:bg-white print:p-0 flex flex-col font-['Prompt',sans-serif]">
+      <Navbar activeTab={activeTab} onTabChange={setActiveTab} onOpenPdf={handleOpenPdf} />
+
+      <main className="max-w-7xl mx-auto px-4 py-8 print:p-0 print:m-0 print:max-w-none flex-1 w-full">
+        {activeTab === 'curriculum' && (
+          <ActivityList
+            onSelectActivity={(act) => setSelectedActivity(act)}
+            onOpenPdf={handleOpenPdf}
+            onGoToWorksheets={handleGoToWorksheets}
+            onStartPresentation={handleStartPresentation}
+            progressMap={progressMap}
+            onUpdateStatus={handleUpdateStatus}
+          />
+        )}
+
+        {activeTab === 'worksheets' && (
+          <WorksheetsView
+            key={`ws-${storageSyncVersion}`}
+            onOpenPdf={handleOpenPdf}
+            initialWorksheetId={targetWorksheetId}
+          />
+        )}
+
+        {activeTab === 'labs' && <AILabsView />}
+
+        {activeTab === 'answers' && <AnswerKeysView />}
+
+        {activeTab === 'glossary' && <GlossaryView />}
+
+        {activeTab === 'quiz' && <QuizView key={`quiz-${storageSyncVersion}`} />}
+
+        {activeTab === 'planner' && (
+          <LessonPlannerView
+            key={`planner-${storageSyncVersion}`}
+            initialActivityId={plannerActivityId}
+            initialViewMode={plannerViewMode}
+            progressMap={progressMap}
+            onUpdateProgress={handleUpdateProgress}
+            onStartPresentation={handleStartPresentation}
+          />
+        )}
+
+        {activeTab === 'classroom' && (
+          <ClassroomHubView
+            key={`hub-${storageSyncVersion}`}
+            progressMap={progressMap}
+            onDataRestored={handleDataRestored}
+            onOpenPdf={handleOpenPdf}
+          />
+        )}
+      </main>
+
+      <ActivityDetailModal
+        activity={selectedActivity}
+        onClose={() => setSelectedActivity(null)}
+        onOpenPdf={(page) => {
+          setSelectedActivity(null);
+          handleOpenPdf(page);
+        }}
+        onGoToPlanner={handleGoToPlanner}
+        onGoToWorksheets={handleGoToWorksheets}
+        onStartPresentation={handleStartPresentation}
+      />
+
+      <ClassroomPresentationModal
+        activity={presentationActivity}
+        onClose={() => setPresentationActivity(null)}
+        onGoToLabs={() => setActiveTab('labs')}
+        onGoToWorksheets={handleGoToWorksheets}
+      />
+
+      {pdfModalOpen && (
+        <PdfViewerModal
+          isOpen={pdfModalOpen}
+          initialPage={pdfPage}
+          onClose={() => setPdfModalOpen(false)}
+        />
+      )}
+
+      <footer className="print:hidden bg-white border-t border-slate-200 mt-16 py-8 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-center md:text-left">
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
+              AI
+            </div>
+            <div>
+              <div className="font-semibold text-slate-800">{BOOK_METADATA.title}</div>
+              <div className="text-slate-500">
+                {BOOK_METADATA.publisher} · รวม 40 ชั่วโมง 15 กิจกรรม (หน้า 1–236)
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6 text-slate-500">
+            <a
+              href={BOOK_METADATA.officialResourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-indigo-600 flex items-center gap-1 transition"
+            >
+              <span>เว็บไซต์สื่อประกอบ สสวท.</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <button onClick={() => handleOpenPdf(1)} className="hover:text-indigo-600 transition">
+              เปิดไฟล์ PDF ต้นฉบับ
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

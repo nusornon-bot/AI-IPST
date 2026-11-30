@@ -1,0 +1,6 @@
+# Local Wrangler dev secrets (copy this file to .dev.vars for `npx wrangler dev`)
+# Never commit .dev.vars or real API keys to git.
+GEMINI_API_KEY="MY_GEMINI_API_KEY"
+
+# Optional: Public URL (e.g. Cloudflare R2 bucket URL) for the 73 MB IPST PDF file
+# PDF_PUBLIC_URL="https://pub-example.r2.dev/ai-teacher-guide-p4-6_05ebe7f1.pdf"
