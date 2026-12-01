@@ -50,15 +50,30 @@ function isAllowedExternalUrl(rawUrl: string): boolean {
   }
 }
 
+function resolveApiKey(env: Env): string | undefined {
+  return (
+    env.GEMINI_API_KEY ||
+    (typeof process !== 'undefined' ? process.env?.GEMINI_API_KEY : undefined)
+  );
+}
+
+function resolvePdfPublicUrl(env: Env): string | undefined {
+  return (
+    env.PDF_PUBLIC_URL ||
+    (typeof process !== 'undefined' ? process.env?.PDF_PUBLIC_URL : undefined)
+  );
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+    const apiKey = resolveApiKey(env);
 
     // 1. Server-side API routes (Gemini API key remains strictly in Worker Secrets)
     if (pathname.startsWith('/api/')) {
       if (pathname === '/api/health' && request.method === 'GET') {
-        const result = handleHealth(env.GEMINI_API_KEY, 'cloudflare-workers');
+        const result = handleHealth(apiKey, 'cloudflare-workers');
         return jsonResponse(result.body, result.status);
       }
 
@@ -77,22 +92,22 @@ export default {
       }
 
       if (pathname === '/api/ai/analyze-prompt') {
-        const result = await handleAnalyzePrompt(parsedBody, env.GEMINI_API_KEY);
+        const result = await handleAnalyzePrompt(parsedBody, apiKey);
         return jsonResponse(result.body, result.status);
       }
 
       if (pathname === '/api/ai/classify-image') {
-        const result = await handleClassifyImage(parsedBody, env.GEMINI_API_KEY);
+        const result = await handleClassifyImage(parsedBody, apiKey);
         return jsonResponse(result.body, result.status);
       }
 
       if (pathname === '/api/ai/translate-idiom') {
-        const result = await handleTranslateIdiom(parsedBody, env.GEMINI_API_KEY);
+        const result = await handleTranslateIdiom(parsedBody, apiKey);
         return jsonResponse(result.body, result.status);
       }
 
       if (pathname === '/api/ai/teacher-assistant') {
-        const result = await handleTeacherAssistant(parsedBody, env.GEMINI_API_KEY);
+        const result = await handleTeacherAssistant(parsedBody, apiKey);
         return jsonResponse(result.body, result.status);
       }
 
@@ -107,7 +122,7 @@ export default {
         return assetRes;
       }
 
-      const externalPdfUrl = env.PDF_PUBLIC_URL?.trim();
+      const externalPdfUrl = resolvePdfPublicUrl(env)?.trim();
       if (externalPdfUrl && isAllowedExternalUrl(externalPdfUrl)) {
         return Response.redirect(externalPdfUrl, 302);
       }

@@ -29,7 +29,9 @@ npx wrangler deploy
 > **หมายเหตุสำหรับ Cloudflare Workers Builds (CI/CD ผ่าน Git):**
 > - **Build command:** `rm -f bun.lock && npm install --legacy-peer-deps && npm run build`
 > - **Deploy command:** `npx wrangler deploy`
-> - เพิ่มตัวแปรลับ `GEMINI_API_KEY` ในหน้า Cloudflare Dashboard → **Workers & Pages** → เลือก Worker → **Settings** → **Variables and Secrets** (เลือกประเภท **Secret**)
+> - เพิ่มตัวแปรลับ `GEMINI_API_KEY` ในหน้า Cloudflare Dashboard → **Workers & Pages** → เลือก Worker ของคุณ → **Settings** → **Variables and Secrets** (เลือกประเภท **Secret**) **หมายเหตุ:** ต้องใส่ในส่วน Runtime **Variables and Secrets** เท่านั้น ไม่ใช่ส่วน Build Variables
+> - หากตั้งชื่อ Worker บน Cloudflare ต่างจากใน `wrangler.jsonc` ให้ระบุชื่อ Worker ด้วยคำสั่ง `npx wrangler secret put GEMINI_API_KEY --name <ชื่อ-worker-ของคุณ>`
+> - หลัง Deploy แล้ว สามารถเปิด `<URL-ของคุณ>/api/health` เพื่อตรวจสอบว่า `"geminiConfigured": true` หรือไม่
 
 ## 3. การทดสอบรันบนเครื่องด้วย Wrangler (Local Preview)
 1. คัดลอกไฟล์ `.dev.vars.example` เป็น `.dev.vars` แล้วใส่ `GEMINI_API_KEY` ของคุณ
