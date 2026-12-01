@@ -17,11 +17,50 @@ import {
   Gift,
   Upload,
   AlertCircle,
+  Blocks,
+  ExternalLink,
+  FlaskConical,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { PictoBloxHubView } from './PictoBloxHubView';
+import {
+  PICTOBLOX_LINKS,
+  getPictoBloxProjectByLabId,
+} from '../data/pictobloxData';
 
-export function AILabsView() {
+interface AILabsViewProps {
+  initialMode?: 'labs' | 'pictoblox';
+  initialPictoBloxProjectId?: string;
+  onModeChange?: (mode: 'labs' | 'pictoblox') => void;
+  onGoToPlanner?: (activityId: number) => void;
+}
+
+export function AILabsView({
+  initialMode = 'labs',
+  initialPictoBloxProjectId,
+  onModeChange,
+  onGoToPlanner,
+}: AILabsViewProps) {
+  const [viewMode, setViewMode] = useState<'labs' | 'pictoblox'>(initialMode);
   const [activeLab, setActiveLab] = useState<number>(1);
+  const [selectedPictoBloxId, setSelectedPictoBloxId] = useState<string | undefined>(
+    initialPictoBloxProjectId
+  );
+
+  const switchMode = (mode: 'labs' | 'pictoblox') => {
+    setViewMode(mode);
+    onModeChange?.(mode);
+  };
+
+  useEffect(() => {
+    setViewMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (initialPictoBloxProjectId) {
+      setSelectedPictoBloxId(initialPictoBloxProjectId);
+    }
+  }, [initialPictoBloxProjectId]);
 
   const labs = [
     { id: 1, name: '1. AI รอบตัว', icon: Cpu, badge: 'บทที่ 1–2' },
@@ -35,59 +74,146 @@ export function AILabsView() {
     { id: 9, name: '9. ระบบแนะนำ', icon: Gift, badge: 'บทที่ 15' },
   ];
 
+  const matchingPictoBlox = getPictoBloxProjectByLabId(activeLab);
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl p-6 border border-slate-200">
-        <div>
-          <div className="text-xs font-semibold text-indigo-700 mb-1">
-            ห้องทดลองปฏิบัติการเสมือนจริง · 9 กิจกรรมครบหลักสูตร ป.4–6
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold text-indigo-700 mb-1">
+              ห้องทดลองปฏิบัติการเสมือนจริง · 9 กิจกรรมครบหลักสูตร ป.4–6 · สื่อเสริม PictoBlox
+            </div>
+            <h2 className="text-2xl font-bold text-slate-800">
+              Classroom AI Labs (ห้องทดลอง AI ป.4–6)
+            </h2>
+            <p className="text-sm text-slate-600 mt-1">
+              ทดลองแนวคิด AI จริงทั้งแบบจำลองอินเทอร์แอคทีฟ เว็บแคม เสียงพูด Gemini AI และต่อยอดเขียนบล็อกบน PictoBlox
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-slate-800">Classroom AI Labs (ห้องทดลอง AI ป.4–6)</h2>
-          <p className="text-sm text-slate-600 mt-1">
-            ทดลองแนวคิด AI จริงทั้งแบบจำลองอินเทอร์แอคทีฟ เว็บแคม เสียงพูด และการวิเคราะห์ด้วย Gemini AI
-          </p>
+
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => switchMode('labs')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'labs'
+                  ? 'bg-white text-indigo-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              <span>ห้องทดลองในแอป (9)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('pictoblox')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'pictoblox'
+                  ? 'bg-white text-indigo-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Blocks className="w-3.5 h-3.5" />
+              <span>สื่อเสริม PictoBlox (10)</span>
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-6">
-          {labs.map((lab) => {
-            const Icon = lab.icon;
-            const isSelected = activeLab === lab.id;
-            return (
-              <button
-                key={lab.id}
-                onClick={() => setActiveLab(lab.id)}
-                className={`p-3 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1.5 gap-1">
-                  <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-indigo-600'}`} />
-                  <span
-                    className={`text-[10px] font-mono ${
-                      isSelected ? 'text-indigo-100' : 'text-slate-500'
-                    }`}
-                  >
-                    {lab.badge}
-                  </span>
-                </div>
-                <div className="font-semibold text-xs leading-tight truncate">{lab.name}</div>
-              </button>
-            );
-          })}
-        </div>
+        {viewMode === 'labs' && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-6">
+            {labs.map((lab) => {
+              const Icon = lab.icon;
+              const isSelected = activeLab === lab.id;
+              return (
+                <button
+                  key={lab.id}
+                  onClick={() => setActiveLab(lab.id)}
+                  className={`p-3 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between ${
+                    isSelected
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5 gap-1">
+                    <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-indigo-600'}`} />
+                    <span
+                      className={`text-[10px] font-mono ${
+                        isSelected ? 'text-indigo-100' : 'text-slate-500'
+                      }`}
+                    >
+                      {lab.badge}
+                    </span>
+                  </div>
+                  <div className="font-semibold text-xs leading-tight truncate">{lab.name}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {activeLab === 1 && <LabSmartHome />}
-      {activeLab === 2 && <LabPixelGrid />}
-      {activeLab === 3 && <LabDecisionTree />}
-      {activeLab === 4 && <LabDinoClassifier />}
-      {activeLab === 5 && <LabPromptEthics />}
-      {activeLab === 6 && <LabSnowLeopard />}
-      {activeLab === 7 && <LabLanguageTranslator />}
-      {activeLab === 8 && <LabFaceDetection />}
-      {activeLab === 9 && <LabRecommenderSystem />}
+      {viewMode === 'pictoblox' ? (
+        <PictoBloxHubView
+          initialProjectId={selectedPictoBloxId}
+          onGoToPlanner={onGoToPlanner}
+          onOpenLab={(labId) => {
+            setActiveLab(labId);
+            switchMode('labs');
+          }}
+        />
+      ) : (
+        <>
+          {activeLab === 1 && <LabSmartHome />}
+          {activeLab === 2 && <LabPixelGrid />}
+          {activeLab === 3 && <LabDecisionTree />}
+          {activeLab === 4 && <LabDinoClassifier />}
+          {activeLab === 5 && <LabPromptEthics />}
+          {activeLab === 6 && <LabSnowLeopard />}
+          {activeLab === 7 && <LabLanguageTranslator />}
+          {activeLab === 8 && <LabFaceDetection />}
+          {activeLab === 9 && <LabRecommenderSystem />}
+
+          {matchingPictoBlox && (
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-xs font-semibold text-indigo-700">
+                  สื่อเสริมภาคปฏิบัติ · PictoBlox ({matchingPictoBlox.extensions.join(' + ')})
+                </div>
+                <div className="text-sm sm:text-base font-bold text-slate-900">
+                  ต่อยอดลงมือเขียนบล็อกจริง: {matchingPictoBlox.title}
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {matchingPictoBlox.learningConnection}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPictoBloxId(matchingPictoBlox.id);
+                    switchMode('pictoblox');
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Blocks className="w-3.5 h-3.5" />
+                  <span>ดูสูตรบล็อก PictoBlox</span>
+                </button>
+                <a
+                  href={PICTOBLOX_LINKS.webEditor}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+                >
+                  <span>เปิด pictoblox.ai</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

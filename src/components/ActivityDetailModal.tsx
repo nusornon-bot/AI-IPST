@@ -14,10 +14,17 @@ import {
   ChevronRight,
   BookOpen,
   Presentation,
+  Blocks,
+  ExternalLink,
 } from 'lucide-react';
 import { Activity } from '../data/curriculumData';
 import { APPENDIX_B_DATA } from '../data/curriculumDataExtended';
 import { KNOWLEDGE_SHEETS } from '../data/knowledgeSheetsData';
+import {
+  PICTOBLOX_LINKS,
+  getPictoBloxProjectByActivityId,
+} from '../data/pictobloxData';
+import { getUnpluggedKitByActivityId } from '../data/unpluggedKitsData';
 import { TeacherAssistantPanel } from './TeacherAssistantPanel';
 import { KnowledgeSheetView } from './KnowledgeSheetView';
 
@@ -28,6 +35,8 @@ interface ActivityDetailModalProps {
   onGoToPlanner: (activityId: number, viewMode?: 'plan' | 'knowledge') => void;
   onGoToWorksheets?: (worksheetId?: string) => void;
   onStartPresentation?: (activity: Activity) => void;
+  onOpenPictoBlox?: (projectId: string) => void;
+  onOpenUnpluggedKit?: (kitId: string) => void;
 }
 
 export function ActivityDetailModal({
@@ -37,6 +46,8 @@ export function ActivityDetailModal({
   onGoToPlanner,
   onGoToWorksheets,
   onStartPresentation,
+  onOpenPictoBlox,
+  onOpenUnpluggedKit,
 }: ActivityDetailModalProps) {
   const [activeTab, setActiveTab] = useState<
     'overview' | 'steps' | 'knowledge' | 'worksheets' | 'answers' | 'ai-helper'
@@ -51,6 +62,8 @@ export function ActivityDetailModal({
   const appBItem = APPENDIX_B_DATA.find((b) => b.chapterId === activity.id);
   const knowledgeSheet =
     KNOWLEDGE_SHEETS.find((k) => k.activityId === activity.id) || KNOWLEDGE_SHEETS[0];
+  const pictoBloxProject = getPictoBloxProjectByActivityId(activity.id);
+  const unpluggedKit = getUnpluggedKitByActivityId(activity.id);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -174,6 +187,71 @@ export function ActivityDetailModal({
                   ))}
                 </ul>
               </div>
+
+              {pictoBloxProject && (
+                <div className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-2xl space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-semibold text-indigo-700">
+                        สื่อเสริมภาคปฏิบัติ · PictoBlox ({pictoBloxProject.extensions.join(' + ')})
+                      </div>
+                      <div className="text-sm font-bold text-slate-900">
+                        {pictoBloxProject.title}
+                      </div>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        {pictoBloxProject.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onOpenPictoBlox && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPictoBlox(pictoBloxProject.id)}
+                        className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Blocks className="w-3.5 h-3.5" />
+                        <span>ดูคู่มือและสูตรบล็อก PictoBlox</span>
+                      </button>
+                    )}
+                    <a
+                      href={PICTOBLOX_LINKS.webEditor}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+                    >
+                      <span>เปิด pictoblox.ai</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {unpluggedKit && onOpenUnpluggedKit && (
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold text-indigo-700">
+                      ชุดบัตรภาพและอุปกรณ์ Unplugged พร้อมพิมพ์ A4 · {unpluggedKit.cards.length} ใบ
+                    </div>
+                    <div className="text-sm font-bold text-slate-900">
+                      {unpluggedKit.title}
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {unpluggedKit.skillFocus}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenUnpluggedKit(unpluggedKit.id)}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>เปิดชุดบัตรภาพพร้อมพิมพ์</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

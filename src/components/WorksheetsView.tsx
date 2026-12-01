@@ -12,8 +12,11 @@ import {
   Award,
   RefreshCw,
   AlertCircle,
+  Layers,
 } from 'lucide-react';
 import { DETAILED_WORKSHEETS } from '../data/worksheetsData';
+import { UNPLUGGED_KITS } from '../data/unpluggedKitsData';
+import { UnpluggedKitsView } from './UnpluggedKitsView';
 import {
   loadWorksheetAnswers,
   saveWorksheetAnswers,
@@ -26,6 +29,10 @@ import {
 interface WorksheetsViewProps {
   onOpenPdf: (page: number) => void;
   initialWorksheetId?: string;
+  initialMode?: 'worksheets' | 'kits';
+  initialKitId?: string;
+  onModeChange?: (mode: 'worksheets' | 'kits') => void;
+  onGoToPlanner?: (activityId: number) => void;
 }
 
 interface AiGradeFeedback {
@@ -36,7 +43,15 @@ interface AiGradeFeedback {
   tipForTeacher: string;
 }
 
-export function WorksheetsView({ onOpenPdf, initialWorksheetId }: WorksheetsViewProps) {
+export function WorksheetsView({
+  onOpenPdf,
+  initialWorksheetId,
+  initialMode = 'worksheets',
+  initialKitId,
+  onModeChange,
+  onGoToPlanner,
+}: WorksheetsViewProps) {
+  const [viewMode, setViewMode] = useState<'worksheets' | 'kits'>(initialMode);
   const [selectedWorksheetId, setSelectedWorksheetId] = useState<string>(initialWorksheetId || '1.1');
   const [search, setSearch] = useState<string>('');
   const [showAnswer, setShowAnswer] = useState<boolean>(false);
@@ -50,6 +65,15 @@ export function WorksheetsView({ onOpenPdf, initialWorksheetId }: WorksheetsView
   const [aiCheckingKey, setAiCheckingKey] = useState<string | null>(null);
   const [aiFeedbackMap, setAiFeedbackMap] = useState<Record<string, AiGradeFeedback>>({});
   const [aiErrorMap, setAiErrorMap] = useState<Record<string, string>>({});
+
+  const switchMode = (mode: 'worksheets' | 'kits') => {
+    setViewMode(mode);
+    onModeChange?.(mode);
+  };
+
+  useEffect(() => {
+    setViewMode(initialMode);
+  }, [initialMode]);
 
   useEffect(() => {
     if (initialWorksheetId && DETAILED_WORKSHEETS.some((w) => w.id === initialWorksheetId)) {
@@ -158,71 +182,111 @@ export function WorksheetsView({ onOpenPdf, initialWorksheetId }: WorksheetsView
 
   return (
     <div className="space-y-6">
-      {/* Header bar (Hidden on print) */}
-      <div className="print:hidden bg-white rounded-2xl p-6 border border-slate-200">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-semibold text-blue-700 mb-1">
-              ใบกิจกรรมประจำบท (สสวท. ป.4–6) · บันทึกคำตอบและผลประเมินอัตโนมัติ
-            </div>
-            <h2 className="text-2xl font-bold text-slate-800">
-              คลังใบกิจกรรมประจำบทเรียน ({DETAILED_WORKSHEETS.length} ใบงาน)
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              ให้นักเรียนพิมพ์คำตอบลงในหน้าจอ ตรวจคำตอบด้วย AI เทียบแนวคำตอบ สสวท. หรือสั่งพิมพ์แจกในห้องเรียนได้ทันที
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => onOpenPdf(currentWorksheet.pdfPage)}
-              className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <FileText className="w-4 h-4 text-indigo-600" />
-              <span>PDF น.{currentWorksheet.pdfPage}</span>
-            </button>
-
-            <button
-              onClick={() => triggerPrint('blank')}
-              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <Printer className="w-4 h-4" />
-              <span>พิมพ์ใบงานเปล่า</span>
-            </button>
-
-            <button
-              onClick={() => triggerPrint('student')}
-              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <Printer className="w-4 h-4" />
-              <span>พิมพ์พร้อมคำตอบที่กรอก</span>
-            </button>
-
-            <button
-              onClick={() => triggerPrint('teacher')}
-              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>พิมพ์พร้อมเฉลยครู</span>
-            </button>
-          </div>
+      {/* Top Mode Switcher (Hidden on print) */}
+      <div className="print:hidden bg-white rounded-2xl p-4 sm:px-6 sm:py-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="text-xs text-slate-600">
+          เลือกสื่อการสอนพร้อมพิมพ์สำหรับแจกนักเรียนในห้องเรียน ป.4–6
         </div>
-
-        {/* Search */}
-        <div className="mt-5 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="ค้นหาใบกิจกรรม (เช่น 1.1, Dino, แปลภาษา, ของเล่น, เสือดาว)..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
-          />
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => switchMode('worksheets')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer ${
+              viewMode === 'worksheets'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>ใบกิจกรรม ({DETAILED_WORKSHEETS.length} ใบงาน)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('kits')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer ${
+              viewMode === 'kits'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>ชุดบัตรภาพ & อุปกรณ์ ({UNPLUGGED_KITS.length} ชุด)</span>
+          </button>
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:block print:w-full">
+      {viewMode === 'kits' ? (
+        <UnpluggedKitsView
+          initialKitId={initialKitId}
+          onGoToPlanner={onGoToPlanner}
+        />
+      ) : (
+        <>
+          {/* Header bar (Hidden on print) */}
+          <div className="print:hidden bg-white rounded-2xl p-6 border border-slate-200">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-blue-700 mb-1">
+                  ใบกิจกรรมประจำบท (สสวท. ป.4–6) · บันทึกคำตอบและผลประเมินอัตโนมัติ
+                </div>
+                <h2 className="text-2xl font-bold text-slate-800">
+                  คลังใบกิจกรรมประจำบทเรียน ({DETAILED_WORKSHEETS.length} ใบงาน)
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  ให้นักเรียนพิมพ์คำตอบลงในหน้าจอ ตรวจคำตอบด้วย AI เทียบแนวคำตอบ สสวท. หรือสั่งพิมพ์แจกในห้องเรียนได้ทันที
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => onOpenPdf(currentWorksheet.pdfPage)}
+                  className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <FileText className="w-4 h-4 text-indigo-600" />
+                  <span>PDF น.{currentWorksheet.pdfPage}</span>
+                </button>
+
+                <button
+                  onClick={() => triggerPrint('blank')}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>พิมพ์ใบงานเปล่า</span>
+                </button>
+
+                <button
+                  onClick={() => triggerPrint('student')}
+                  className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>พิมพ์พร้อมคำตอบที่กรอก</span>
+                </button>
+
+                <button
+                  onClick={() => triggerPrint('teacher')}
+                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>พิมพ์พร้อมเฉลยครู</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Search */}
+            <div className="mt-5 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="ค้นหาใบกิจกรรม (เช่น 1.1, Dino, แปลภาษา, ของเล่น, เสือดาว)..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+              />
+            </div>
+          </div>
+
+          {/* Main Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:block print:w-full">
         {/* Left Sidebar */}
         <div className="print:hidden lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 space-y-2 max-h-[85vh] overflow-y-auto">
           <div className="text-xs font-bold text-slate-500 px-2 py-1 flex items-center justify-between">
@@ -566,6 +630,8 @@ export function WorksheetsView({ onOpenPdf, initialWorksheetId }: WorksheetsView
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

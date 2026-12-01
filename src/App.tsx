@@ -42,6 +42,12 @@ export default function App() {
   const [plannerActivityId, setPlannerActivityId] = useState<number>(1);
   const [plannerViewMode, setPlannerViewMode] = useState<'plan' | 'knowledge'>('plan');
   const [targetWorksheetId, setTargetWorksheetId] = useState<string>('1.1');
+  const [worksheetsMode, setWorksheetsMode] = useState<'worksheets' | 'kits'>('worksheets');
+  const [targetKitId, setTargetKitId] = useState<string | undefined>(undefined);
+  const [labsMode, setLabsMode] = useState<'labs' | 'pictoblox'>('labs');
+  const [targetPictoBloxProjectId, setTargetPictoBloxProjectId] = useState<string | undefined>(
+    undefined
+  );
   const [storageSyncVersion, setStorageSyncVersion] = useState<number>(0);
   const [progressMap, setProgressMap] = useState<Record<number, ActivityProgressRecord>>(() =>
     loadProgressMap()
@@ -79,13 +85,28 @@ export default function App() {
     if (worksheetId) {
       setTargetWorksheetId(worksheetId);
     }
+    setWorksheetsMode('worksheets');
     setSelectedActivity(null);
+    setActiveTab('worksheets');
+  };
+
+  const handleOpenUnpluggedKit = (kitId?: string) => {
+    setSelectedActivity(null);
+    setTargetKitId(kitId);
+    setWorksheetsMode('kits');
     setActiveTab('worksheets');
   };
 
   const handleStartPresentation = (activity: Activity) => {
     setSelectedActivity(null);
     setPresentationActivity(activity);
+  };
+
+  const handleOpenPictoBlox = (projectId?: string) => {
+    setSelectedActivity(null);
+    setTargetPictoBloxProjectId(projectId);
+    setLabsMode('pictoblox');
+    setActiveTab('labs');
   };
 
   const handleDataRestored = () => {
@@ -189,10 +210,21 @@ export default function App() {
             key={`ws-${storageSyncVersion}`}
             onOpenPdf={handleOpenPdf}
             initialWorksheetId={targetWorksheetId}
+            initialMode={worksheetsMode}
+            initialKitId={targetKitId}
+            onModeChange={setWorksheetsMode}
+            onGoToPlanner={(actId) => handleGoToPlanner(actId, 'plan')}
           />
         )}
 
-        {activeTab === 'labs' && <AILabsView />}
+        {activeTab === 'labs' && (
+          <AILabsView
+            initialMode={labsMode}
+            initialPictoBloxProjectId={targetPictoBloxProjectId}
+            onModeChange={setLabsMode}
+            onGoToPlanner={(actId) => handleGoToPlanner(actId, 'plan')}
+          />
+        )}
 
         {activeTab === 'answers' && <AnswerKeysView />}
 
@@ -237,12 +269,17 @@ export default function App() {
         onGoToPlanner={handleGoToPlanner}
         onGoToWorksheets={handleGoToWorksheets}
         onStartPresentation={handleStartPresentation}
+        onOpenPictoBlox={handleOpenPictoBlox}
+        onOpenUnpluggedKit={handleOpenUnpluggedKit}
       />
 
       <ClassroomPresentationModal
         activity={presentationActivity}
         onClose={() => setPresentationActivity(null)}
-        onGoToLabs={() => setActiveTab('labs')}
+        onGoToLabs={() => {
+          setLabsMode('labs');
+          setActiveTab('labs');
+        }}
         onGoToWorksheets={handleGoToWorksheets}
       />
 
@@ -275,14 +312,23 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-6 text-slate-500">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-slate-500">
             <a
               href={BOOK_METADATA.officialResourceUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="hover:text-indigo-600 flex items-center gap-1 transition"
             >
               <span>เว็บไซต์สื่อประกอบ สสวท.</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href="https://pictoblox.ai/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-indigo-600 flex items-center gap-1 transition"
+            >
+              <span>สื่อเสริม PictoBlox</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
             <button onClick={() => handleOpenPdf(1)} className="hover:text-indigo-600 transition">
