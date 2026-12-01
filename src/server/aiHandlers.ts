@@ -6,7 +6,7 @@ export interface ApiResult {
 }
 
 function getGeminiClient(apiKey?: string): GoogleGenAI | null {
-  const trimmed = apiKey?.trim();
+  const trimmed = apiKey?.trim().replace(/^["']|["']$/g, '').trim();
   if (!trimmed || trimmed === 'MY_GEMINI_API_KEY') {
     return null;
   }
